@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 
 
-<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=uDHDMGkPT_yrfDJZrQ4m3Z5qpCgt8L608NKgZJ3VKjDdewSxS_NLl_7h2MTL70fubDhRSWVPceMoPQsNxaeRb-ZbnEBS_T7xuicRyaucJeJVJrcdh-vSQo6TU0PBEpDYE7TPQefDy3HMfdZtYH7osbKYqCEZZHg7KMoavwbus24L29fHO2VdJD_FVOPIwmZrfCxMMP0qfiIIQNCPlEfKfL7FsN50Qv94XgoHVaDT-yGsUdMk8W702TSr0ARltVuuDuf1D7Ck_Aa9FVo2ViFFb7pu7HzOLgPrri51fHbCQthJz-ODuYFL3Tl2yPFRqs-i" charset="UTF-8"></script><style>
+<style>
 :root{
   --ink:#2B2D3A;
   --ink-soft:#5A5D70;
@@ -125,6 +125,19 @@ body{
   border-style:dashed;
   color:var(--accent);
   background:transparent;
+}
+.cat-delete-btn{
+  margin-left:4px;
+  border:none;
+  background:rgba(255,255,255,.25);
+  color:inherit;
+  border-radius:50%;
+  width:18px;
+  height:18px;
+  cursor:pointer;
+  font-size:12px;
+  line-height:18px;
+  padding:0;
 }
 .color-dot{
   width:10px;
@@ -638,6 +651,32 @@ input[type="text"]:focus, input[type="date"]:focus{
   function saveCategories(){
     localStorage.setItem(CAT_KEY, JSON.stringify(categories));
   }
+
+  function deleteCategory(catName){
+    if(catName === "プライベート" || catName === "仕事"){
+      showToast("標準項目は削除できません");
+      return;
+    }
+    var used = tasks.some(function(t){ return t.category === catName; });
+    var msg = used
+      ? "項目「"+catName+"」と関連タスクを削除しますか？"
+      : "項目「"+catName+"」を削除しますか？";
+    showConfirmDialog(msg, function(){
+      categories = categories.filter(function(c){ return c.name !== catName; });
+      tasks = tasks.filter(function(t){ return t.category !== catName; });
+      saveCategories();
+      saveTasks();
+      if(selectedCat === catName && categories.length){
+        selectedCat = categories[0].name;
+        selectedColor = categories[0].color;
+      }
+      if(activeFilter === catName){
+        activeFilter = "ALL";
+      }
+      renderAll();
+      showToast("項目を削除しました");
+    });
+  }
   function loadTasks(){
     try{
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -868,6 +907,18 @@ input[type="text"]:focus, input[type="date"]:focus{
       var label = document.createElement("span");
       label.textContent = cat.name;
       btn.appendChild(label);
+
+      if(cat.name !== "プライベート" && cat.name !== "仕事"){
+        var delCatBtn = document.createElement("button");
+        delCatBtn.type = "button";
+        delCatBtn.className = "cat-delete-btn";
+        delCatBtn.textContent = "×";
+        delCatBtn.addEventListener("click", function(e){
+          e.stopPropagation();
+          deleteCategory(cat.name);
+        });
+        btn.appendChild(delCatBtn);
+      }
       (function(catName, catColor){
         btn.addEventListener("click", function(){
           selectedCat = catName;
