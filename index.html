@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2B2D3A">
+<title>タスク管理</title>
+
+<link rel="manifest" href="manifest.json">
+
+<meta name="theme-color" content="#2B2D3A">
+
+<link rel="apple-touch-icon" href="icon-192.png">
+
+
+<style>
+:root{
+  --ink:#2B2D3A;
+  --ink-soft:#5A5D70;
+  --paper:#F6F5F2;
+  --card:#FFFFFF;
+  --line:#E4E1D8;
+  --accent:#3D5A6C;
+  --danger:#C9534B;
+  --danger-bg:#FBE6E3;
+  --warn:#D9A23B;
+  --warn-bg:#FBF1DC;
+  --safe:#7AA85C;
+  --safe-bg:#EBF3E3;
+  --radius:14px;
+  --radius-sm:8px;
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:"Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  min-height:100vh;
+  padding-bottom:24px;
+}
+
+/* ---------- Header ---------- */
+.app-header{
+  padding:22px 18px 14px;
+  background:var(--paper);
+}
+.app-header h1{
+  margin:0;
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:.02em;
+}
+.app-header .sub{
+  margin-top:4px;
+  font-size:12px;
+  color:var(--ink-soft);
+}
+
+/* ---------- Category chips (filter) ---------- */
+.cat-filter{
+  display:flex;
+  gap:8px;
+  padding:0 18px 14px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.cat-filter::-webkit-scrollbar{display:none;}
+.chip{
+  flex:0 0 auto;
+  padding:7px 14px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:600;
+  background:var(--card);
+  border:1.5px solid var(--line);
+  color:var(--ink-soft);
+  white-space:nowrap;
+  cursor:pointer;
+}
+.chip.active{
+  color:#fff;
+}
+
+/* ---------- Add form card ---------- */
+.add-card{
+  margin:0 16px 18px;
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:0 1px 0 var(--line), 0 8px 20px -16px rgba(0,0,0,.25);
+}
+.add-card .row-label{
+  font-size:11px;
+  font-weight:700;
+  color:var(--ink-soft);
+  letter-spacing:.06em;
+  margin-bottom:7px;
+  display:block;
+}
+.cat-select-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-bottom:14px;
+}
+.cat-btn{
+  padding:7px 13px;
+  border-radius:999px;
+  border:1.5px solid var(--line);
+  background:var(--paper);
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink-soft);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.cat-btn.selected{
+  color:#fff;
+}
+.cat-btn.add-new{
+  border-style:dashed;
+  color:var(--accent);
+  background:transparent;
+}
+.color-dot{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  flex:0 0 auto;
+}
+
+input[type="text"], input[type="date"]{
+  width:100%;
+  font-size:15px;
+  padding:11px 12px;
+  border-radius:var(--radius-sm);
+  border:1.5px solid var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  font-family:inherit;
+}
+input[type="text"]:focus, input[type="date"]:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.field{ margin-bottom:14px; }
+.add-btn{
+  width:100%;
+  padding:13px;
+  border:none;
+  border-radius:var(--radius-sm);
+  background:var(--ink);
+  color:var(--paper);
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:.04em;
+  cursor:pointer;
+  margin-top:2px;
+}
+.add-btn:active{ opacity:.85; }
+
+/* ---------- New category inline form ---------- */
+.new-cat-panel{
+  background:var(--paper);
+  border-radius:var(--radius-sm);
+  padding:14px;
+  margin-bottom:14px;
+  border:1px solid var(--line);
+}
+.new-cat-row{
+  display:flex;
+  gap:8px;
+  margin-top:12px;
+}
+.new-cat-row input{ flex:1; }
+.new-cat-row button{
+  padding:0 16px;
+  border-radius:var(--radius-sm);
+  border:none;
+  background:var(--accent);
+  color:#fff;
+  font-weight:700;
+  font-size:13px;
+  cursor:pointer;
+}
+
+.color-picker{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.color-swatch{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  border:2px solid transparent;
+  cursor:pointer;
+  transition:transform .1s;
+  flex:0 0 auto;
+}
+.color-swatch.selected{
+  border-color:var(--ink);
+  transform:scale(1.15);
+}
+
+/* カスタムカラーピッカー（input[type=color]）のラッパー */
+.custom-color-wrap{
+  position:relative;
+  width:30px;
+  height:30px;
+  flex:0 0 auto;
+  border-radius:50%;
+  overflow:hidden;
+  border:2px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:
+    conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  cursor:pointer;
+}
+.custom-color-wrap.selected{
+  border-color:var(--ink);
+  transform:scale(1.15);
+}
+.custom-color-wrap input[type="color"]{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  border:none;
+  padding:0;
+  margin:0;
+  cursor:pointer;
+  opacity:0;
+}
+.custom-color-label{
+  font-size:9px;
+  font-weight:800;
+  color:#fff;
+  text-shadow:0 0 2px rgba(0,0,0,.6);
+  pointer-events:none;
+}
+
+.current-color-preview{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:10px;
+  font-size:12px;
+  color:var(--ink-soft);
+}
+.current-color-preview .swatch-big{
+  width:20px;
+  height:20px;
+  border-radius:6px;
+  border:1px solid rgba(0,0,0,.12);
+}
+
+/* ---------- Task list ---------- */
+.list-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 18px 8px;
+}
+.list-header h2{
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink-soft);
+  letter-spacing:.06em;
+  margin:0;
+}
+.count-badge{
+  font-size:12px;
+  color:var(--ink-soft);
+  background:var(--card);
+  border:1px solid var(--line);
+  padding:2px 9px;
+  border-radius:999px;
+}
+
+.task-list{
+  margin:0 16px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.task-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:12px 10px 12px 14px;
+  border-left:5px solid var(--safe);
+  position:relative;
+  transition:transform .15s ease, opacity .15s ease;
+}
+
+.task-item.done{
+  opacity:.6;
+  border-left-color:var(--line) !important;
+  background:var(--card) !important;
+}
+
+.task-item.dragging{
+  opacity:.4;
+}
+.task-item.drag-over{
+  outline:2px dashed var(--accent);
+  outline-offset:2px;
+}
+
+.radio{
+  flex:0 0 auto;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  border:2px solid var(--ink-soft);
+  background:#fff;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.radio.checked{
+  background:var(--accent);
+  border-color:var(--accent);
+}
+.radio.checked::after{
+  content:"";
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#fff;
+}
+
+.task-main{
+  flex:1;
+  min-width:0;
+}
+.task-name{
+  font-size:15px;
+  font-weight:700;
+  color:var(--ink);
+  word-break:break-word;
+}
+.task-item.done .task-name{
+  text-decoration:line-through;
+  color:var(--ink-soft);
+}
+.task-meta{
+  margin-top:3px;
+  display:flex;
+  gap:8px;
+  font-size:12px;
+  color:var(--ink-soft);
+  flex-wrap:wrap;
+}
+.task-meta .cat-tag{
+  padding:1px 8px;
+  border-radius:999px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+
+.task-meta .due-label{
+  font-weight:600;
+}
+.due-overdue .due-label{ color:var(--danger); }
+.due-today .due-label{ color:#9C7A1E; }
+.due-ok .due-label{ color:#4E7A36; }
+
+.task-controls{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+}
+.drag-handle{
+  width:32px;
+  height:28px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:grab;
+  color:var(--ink-soft);
+  touch-action:none;
+}
+.drag-handle:active{ cursor:grabbing; }
+.del-btn{
+  width:32px;
+  height:28px;
+  border-radius:8px;
+  border:none;
+  background:transparent;
+  color:var(--danger);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.del-btn:active{ background:var(--danger-bg); }
+
+.empty-state{
+  margin:30px 18px;
+  text-align:center;
+  color:var(--ink-soft);
+  font-size:13px;
+  line-height:1.7;
+}
+
+.legend{
+  display:flex;
+  gap:14px;
+  padding:14px 18px 4px;
+  font-size:11px;
+  color:var(--ink-soft);
+  flex-wrap:wrap;
+}
+.legend span{ display:flex; align-items:center; gap:5px; }
+.dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+.dot.r{ background:var(--danger); }
+.dot.y{ background:var(--warn); }
+.dot.g{ background:var(--safe); }
+
+.toast{
+  position:fixed;
+  bottom:18px;
+  left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--ink);
+  color:var(--paper);
+  padding:10px 18px;
+  border-radius:999px;
+  font-size:13px;
+  opacity:0;
+  transition:opacity .25s, transform .25s;
+  pointer-events:none;
+  white-space:nowrap;
+  z-index:300;
+}
+.toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+.confirm-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  z-index:200;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s, background .2s;
+}
+.confirm-overlay.show{
+  background:rgba(0,0,0,.4);
+  opacity:1;
+  pointer-events:auto;
+}
+.confirm-box{
+  width:100%;
+  max-width:480px;
+  background:var(--card);
+  border-radius:18px 18px 0 0;
+  padding:22px 18px 26px;
+  transform:translateY(100%);
+  transition:transform .25s ease;
+}
+.confirm-overlay.show .confirm-box{
+  transform:translateY(0);
+}
+.confirm-box p{
+  margin:0 0 18px;
+  font-size:15px;
+  font-weight:600;
+  color:var(--ink);
+  text-align:center;
+}
+.confirm-actions{
+  display:flex;
+  gap:10px;
+}
+.confirm-actions button{
+  flex:1;
+  padding:13px;
+  border-radius:var(--radius-sm);
+  border:none;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+.confirm-cancel{
+  background:var(--paper);
+  color:var(--ink-soft);
+  border:1.5px solid var(--line) !important;
+}
+.confirm-ok{
+  background:var(--danger);
+  color:#fff;
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>タスク管理</h1>
+  <div class="sub">プライベート・仕事ほか、自由な項目でタスクを整理</div>
+</div>
+
+<div class="cat-filter" id="catFilter"></div>
+
+<div class="add-card">
+  <span class="row-label">項目を選ぶ</span>
+  <div class="cat-select-row" id="catSelectRow"></div>
+
+  <div id="newCatForm" class="new-cat-panel" style="display:none;">
+    <span class="row-label">色を選ぶ（プリセットまたは自由な色）</span>
+    <div class="color-picker" id="colorPicker"></div>
+    <div class="current-color-preview">
+      <span class="swatch-big" id="currentColorSwatch"></span>
+      <span id="currentColorLabel">#7AA85C</span>
+    </div>
+    <div class="new-cat-row">
+      <input type="text" id="newCatInput" placeholder="新しい項目名（例：○○書店）" maxlength="12">
+      <button id="newCatConfirm" type="button">追加</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="row-label">タスク名</span>
+    <input type="text" id="taskNameInput" placeholder="例：外出予定" maxlength="40">
+  </div>
+
+  <div class="field">
+    <span class="row-label">期限</span>
+    <input type="date" id="taskDateInput">
+  </div>
+
+  <button class="add-btn" id="addTaskBtn" type="button">＋ タスクを追加</button>
+</div>
+
+<div class="legend">
+  <span><i class="dot r"></i>期限切れ</span>
+  <span><i class="dot y"></i>本日まで</span>
+  <span><i class="dot g"></i>余裕あり</span>
+</div>
+
+<div class="list-header">
+  <h2>タスク一覧</h2>
+  <span class="count-badge" id="countBadge">0件</span>
+</div>
+
+<div class="task-list" id="taskList"></div>
+<div class="empty-state" id="emptyState" style="display:none;">
+  まだタスクがありません。<br>上のフォームから追加してください。
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmMessage">削除しますか？</p>
+    <div class="confirm-actions">
+      <button id="confirmCancelBtn" type="button" class="confirm-cancel">キャンセル</button>
+      <button id="confirmOkBtn" type="button" class="confirm-ok">削除する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "taskapp_v3_tasks";
+  var CAT_KEY = "taskapp_v3_categories";
+
+  /* カテゴリ色はHEXコードで保持する（自由な色を選べるようにするため） */
+  var DEFAULT_CATS = [
+    { name: "プライベート", color: "#7AA85C" },
+    { name: "仕事", color: "#3D5A6C" }
+  ];
+
+  /* プリセットスウォッチ（最初の選択肢として提示） */
+  var PRESET_COLORS = [
+    "#7AA85C", "#3D5A6C", "#D97A3B", "#C856A3",
+    "#E88966", "#2E8FD9", "#9B6BD9", "#4FB8A6",
+    "#D9445E", "#8A8A4A"
+  ];
+
+  /* ---------- state ---------- */
+  var categories = loadCategories();
+  var tasks = loadTasks();
+  var selectedCat = categories[0].name;
+  var selectedColor = categories[0].color;
+  var activeFilter = "ALL";
+  var draggingId = null;
+  var newCatColor = PRESET_COLORS[2];
+
+  /* ---------- storage ---------- */
+  function loadCategories(){
+    try{
+      var raw = localStorage.getItem(CAT_KEY);
+      if(raw){
+        var arr = JSON.parse(raw);
+        if(Array.isArray(arr) && arr.length){
+          /* 旧バージョン（番号カラー）からの移行対応 */
+          var legacyMap = {1:"#7AA85C",2:"#3D5A6C",3:"#D97A3B",4:"#C856A3",5:"#E88966",6:"#2E8FD9"};
+          arr.forEach(function(c){
+            if(typeof c.color === "number" || (legacyMap[c.color])){
+              c.color = legacyMap[c.color] || "#7AA85C";
+            }
+            if(typeof c.color !== "string" || c.color.charAt(0) !== "#"){
+              c.color = "#7AA85C";
+            }
+          });
+          return arr;
+        }
+      }
+    }catch(e){}
+    return DEFAULT_CATS.slice();
+  }
+  function saveCategories(){
+    localStorage.setItem(CAT_KEY, JSON.stringify(categories));
+  }
+  function loadTasks(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        var arr = JSON.parse(raw);
+        /* 旧バージョン（番号カラー）からの移行対応 */
+        var legacyMap = {1:"#7AA85C",2:"#3D5A6C",3:"#D97A3B",4:"#C856A3",5:"#E88966",6:"#2E8FD9"};
+        arr.forEach(function(t){
+          if(typeof t.color === "number" || legacyMap[t.color]){
+            t.color = legacyMap[t.color] || "#7AA85C";
+          }
+          if(typeof t.color !== "string" || t.color.charAt(0) !== "#"){
+            t.color = "#7AA85C";
+          }
+        });
+        return arr;
+      }
+    }catch(e){}
+    return [];
+  }
+  function saveTasks(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }
+
+  /* ---------- color helpers ---------- */
+  function hexToRgb(hex){
+    var h = hex.replace("#","");
+    if(h.length === 3){ h = h.split("").map(function(c){return c+c;}).join(""); }
+    var num = parseInt(h, 16);
+    return { r:(num>>16)&255, g:(num>>8)&255, b:num&255 };
+  }
+  function rgbToHex(r,g,b){
+    return "#" + [r,g,b].map(function(v){
+      var s = Math.max(0,Math.min(255,Math.round(v))).toString(16);
+      return s.length===1 ? "0"+s : s;
+    }).join("");
+  }
+  /* 背景用の薄い色を生成（白に近づける） */
+  function lightenForBg(hex){
+    var rgb = hexToRgb(hex);
+    var r = rgb.r + (255-rgb.r)*0.88;
+    var g = rgb.g + (255-rgb.g)*0.88;
+    var b = rgb.b + (255-rgb.b)*0.88;
+    return rgbToHex(r,g,b);
+  }
+  /* タグ用の濃い文字色を生成（読みやすさ確保） */
+  function darkenForText(hex){
+    var rgb = hexToRgb(hex);
+    var r = rgb.r * 0.55;
+    var g = rgb.g * 0.55;
+    var b = rgb.b * 0.55;
+    return rgbToHex(r,g,b);
+  }
+  /* タグ背景用の薄い色 */
+  function lightenForTag(hex){
+    var rgb = hexToRgb(hex);
+    var r = rgb.r + (255-rgb.r)*0.78;
+    var g = rgb.g + (255-rgb.g)*0.78;
+    var b = rgb.b + (255-rgb.b)*0.78;
+    return rgbToHex(r,g,b);
+  }
+
+  /* ---------- helpers ---------- */
+  function todayStr(){
+    var d = new Date();
+    d.setHours(0,0,0,0);
+    return ymd(d);
+  }
+  function ymd(d){
+    var y = d.getFullYear();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return y+"-"+m+"-"+day;
+  }
+  function formatDisplayDate(s){
+    if(!s) return "";
+    var p = s.split("-");
+    return p[0]+"."+p[1]+"."+p[2];
+  }
+  function dueStatus(dateStr){
+    if(!dateStr) return "ok";
+    var today = todayStr();
+    if(dateStr < today) return "overdue";
+    if(dateStr === today) return "today";
+    return "ok";
+  }
+  function uid(){
+    return "t"+Date.now()+Math.random().toString(16).slice(2);
+  }
+  function showToast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function(){ t.classList.remove("show"); }, 1600);
+  }
+  function showConfirmDialog(message, onConfirm){
+    var overlay = document.getElementById("confirmOverlay");
+    var msgEl = document.getElementById("confirmMessage");
+    var okBtn = document.getElementById("confirmOkBtn");
+    var cancelBtn = document.getElementById("confirmCancelBtn");
+    msgEl.textContent = message;
+    overlay.classList.add("show");
+
+    function cleanup(){
+      overlay.classList.remove("show");
+      okBtn.removeEventListener("click", handleOk);
+      cancelBtn.removeEventListener("click", handleCancel);
+      overlay.removeEventListener("click", handleOverlayClick);
+    }
+    function handleOk(e){
+      e.stopPropagation();
+      cleanup();
+      onConfirm();
+    }
+    function handleCancel(e){
+      e.stopPropagation();
+      cleanup();
+    }
+    function handleOverlayClick(e){
+      if(e.target === overlay) cleanup();
+    }
+    okBtn.addEventListener("click", handleOk);
+    cancelBtn.addEventListener("click", handleCancel);
+    overlay.addEventListener("click", handleOverlayClick);
+  }
+
+  /* ---------- rendering: color picker (preset + custom) ---------- */
+  function renderColorPicker(){
+    var picker = document.getElementById("colorPicker");
+    picker.innerHTML = "";
+
+    PRESET_COLORS.forEach(function(hex){
+      var swatch = document.createElement("div");
+      swatch.className = "color-swatch" + (hex.toLowerCase() === newCatColor.toLowerCase() ? " selected" : "");
+      swatch.style.background = hex;
+      (function(color){
+        swatch.addEventListener("click", function(){
+          newCatColor = color;
+          renderColorPicker();
+          updateCurrentColorPreview();
+        });
+      })(hex);
+      picker.appendChild(swatch);
+    });
+
+    /* カスタムカラーピッカー（端末のネイティブカラーピッカーが開く） */
+    var isCustom = PRESET_COLORS.indexOf(newCatColor.toUpperCase()) === -1 &&
+                   PRESET_COLORS.map(function(c){return c.toLowerCase();}).indexOf(newCatColor.toLowerCase()) === -1;
+    var customWrap = document.createElement("div");
+    customWrap.className = "custom-color-wrap" + (isCustom ? " selected" : "");
+    var customInput = document.createElement("input");
+    customInput.type = "color";
+    customInput.value = newCatColor;
+    customInput.addEventListener("input", function(){
+      newCatColor = customInput.value;
+      renderColorPicker();
+      updateCurrentColorPreview();
+    });
+    var customLabel = document.createElement("span");
+    customLabel.className = "custom-color-label";
+    customLabel.textContent = "+";
+    customWrap.appendChild(customInput);
+    customWrap.appendChild(customLabel);
+    picker.appendChild(customWrap);
+
+    updateCurrentColorPreview();
+  }
+  function updateCurrentColorPreview(){
+    var sw = document.getElementById("currentColorSwatch");
+    var lb = document.getElementById("currentColorLabel");
+    if(sw){ sw.style.background = newCatColor; }
+    if(lb){ lb.textContent = newCatColor.toUpperCase(); }
+  }
+
+  /* ---------- rendering: category filter chips ---------- */
+  var catFilterEl = document.getElementById("catFilter");
+  function renderCatFilter(){
+    catFilterEl.innerHTML = "";
+    var all = document.createElement("div");
+    all.className = "chip" + (activeFilter==="ALL" ? " active":"");
+    all.textContent = "すべて";
+    if(activeFilter==="ALL"){
+      all.style.background = "var(--ink)";
+      all.style.borderColor = "var(--ink)";
+    }
+    all.addEventListener("click", function(){ activeFilter="ALL"; renderAll(); });
+    catFilterEl.appendChild(all);
+
+    categories.forEach(function(cat){
+      var chip = document.createElement("div");
+      chip.className = "chip" + (activeFilter===cat.name ? " active":"");
+      if(activeFilter===cat.name){
+        chip.style.background = cat.color;
+        chip.style.borderColor = cat.color;
+      } else {
+        chip.style.background = lightenForBg(cat.color);
+        chip.style.borderColor = cat.color;
+        chip.style.color = darkenForText(cat.color);
+      }
+      chip.textContent = cat.name;
+      (function(catName){
+        chip.addEventListener("click", function(){ activeFilter = catName; renderAll(); });
+      })(cat.name);
+      catFilterEl.appendChild(chip);
+    });
+  }
+
+  /* ---------- rendering: category select buttons (in add form) ---------- */
+  var catSelectRowEl = document.getElementById("catSelectRow");
+  function renderCatSelect(){
+    catSelectRowEl.innerHTML = "";
+    categories.forEach(function(cat){
+      var btn = document.createElement("div");
+      btn.className = "cat-btn" + (selectedCat===cat.name ? " selected":"");
+      if(selectedCat===cat.name){
+        btn.style.background = cat.color;
+        btn.style.borderColor = cat.color;
+      } else {
+        btn.style.background = lightenForBg(cat.color);
+        btn.style.borderColor = cat.color;
+        btn.style.color = darkenForText(cat.color);
+      }
+      var dot = document.createElement("span");
+      dot.className = "color-dot";
+      dot.style.background = cat.color;
+      btn.appendChild(dot);
+      var label = document.createElement("span");
+      label.textContent = cat.name;
+      btn.appendChild(label);
+      (function(catName, catColor){
+        btn.addEventListener("click", function(){
+          selectedCat = catName;
+          selectedColor = catColor;
+          document.getElementById("newCatForm").style.display = "none";
+          renderCatSelect();
+        });
+      })(cat.name, cat.color);
+      catSelectRowEl.appendChild(btn);
+    });
+    var addBtn = document.createElement("div");
+    addBtn.className = "cat-btn add-new";
+    addBtn.textContent = "＋ 新しい項目";
+    addBtn.addEventListener("click", function(){
+      newCatColor = PRESET_COLORS[Math.floor(Math.random()*PRESET_COLORS.length)];
+      renderColorPicker();
+      var form = document.getElementById("newCatForm");
+      form.style.display = form.style.display === "none" ? "block" : "none";
+      if(form.style.display !== "none"){
+        document.getElementById("newCatInput").focus();
+      }
+    });
+    catSelectRowEl.appendChild(addBtn);
+  }
+
+  document.getElementById("newCatConfirm").addEventListener("click", function(){
+    var input = document.getElementById("newCatInput");
+    var val = input.value.trim();
+    if(!val){ showToast("項目名を入力してください"); return; }
+    var exists = false;
+    for(var i=0; i<categories.length; i++){
+      if(categories[i].name === val){ exists = true; break; }
+    }
+    if(exists){
+      showToast("同じ項目が既にあります");
+      selectedCat = val;
+      for(var i=0; i<categories.length; i++){
+        if(categories[i].name === val){ selectedColor = categories[i].color; break; }
+      }
+      input.value = "";
+      document.getElementById("newCatForm").style.display = "none";
+      renderCatSelect();
+      return;
+    }
+    categories.push({ name: val, color: newCatColor });
+    saveCategories();
+    selectedCat = val;
+    selectedColor = newCatColor;
+    input.value = "";
+    document.getElementById("newCatForm").style.display = "none";
+    renderCatFilter();
+    renderCatSelect();
+    showToast("項目「"+val+"」を追加しました");
+  });
+
+  /* ---------- add task ---------- */
+  document.getElementById("addTaskBtn").addEventListener("click", function(){
+    var nameInput = document.getElementById("taskNameInput");
+    var dateInput = document.getElementById("taskDateInput");
+    var name = nameInput.value.trim();
+    var date = dateInput.value;
+
+    if(!name){ showToast("タスク名を入力してください"); nameInput.focus(); return; }
+    if(!date){ showToast("期限を選択してください"); dateInput.focus(); return; }
+
+    var task = {
+      id: uid(),
+      name: name,
+      category: selectedCat,
+      color: selectedColor,
+      due: date,
+      done: false,
+      order: tasks.length
+    };
+    tasks.push(task);
+    saveTasks();
+    nameInput.value = "";
+    dateInput.value = "";
+    renderAll();
+    showToast("タスクを追加しました");
+  });
+
+  /* ---------- rendering: task list ---------- */
+  var taskListEl = document.getElementById("taskList");
+  var emptyStateEl = document.getElementById("emptyState");
+  var countBadgeEl = document.getElementById("countBadge");
+
+  function getVisibleTasks(){
+    var list = tasks.slice().sort(function(a,b){ return a.order - b.order; });
+    if(activeFilter !== "ALL"){
+      list = list.filter(function(t){ return t.category === activeFilter; });
+    }
+    return list;
+  }
+
+  function renderTaskList(){
+    var list = getVisibleTasks();
+    taskListEl.innerHTML = "";
+    countBadgeEl.textContent = list.length + "件";
+
+    if(list.length === 0){
+      emptyStateEl.style.display = "block";
+      return;
+    }
+    emptyStateEl.style.display = "none";
+
+    list.forEach(function(task){
+      var status = task.done ? "done" : dueStatus(task.due);
+      var item = document.createElement("div");
+      item.className = "task-item";
+      if(status === "overdue") item.classList.add("due-overdue");
+      else if(status === "today") item.classList.add("due-today");
+      else if(!task.done) item.classList.add("due-ok");
+      if(task.done) item.classList.add("done");
+
+      /* 期限切れ・本日中は警告色を優先。それ以外はカテゴリ色を反映 */
+      if(!task.done){
+        if(status === "overdue"){
+          item.style.borderLeftColor = "var(--danger)";
+          item.style.background = "var(--danger-bg)";
+        } else if(status === "today"){
+          item.style.borderLeftColor = "var(--warn)";
+          item.style.background = "var(--warn-bg)";
+        } else {
+          item.style.borderLeftColor = task.color;
+          item.style.background = lightenForBg(task.color);
+        }
+      }
+
+      item.draggable = true;
+      item.dataset.id = task.id;
+
+      /* radio */
+      var radio = document.createElement("div");
+      radio.className = "radio" + (task.done ? " checked":"");
+      radio.setAttribute("draggable", "false");
+      radio.addEventListener("click", function(e){
+        e.stopPropagation();
+        task.done = !task.done;
+        saveTasks();
+        renderTaskList();
+      });
+
+      /* main */
+      var main = document.createElement("div");
+      main.className = "task-main";
+      var nameEl = document.createElement("div");
+      nameEl.className = "task-name";
+      nameEl.textContent = task.name;
+      var meta = document.createElement("div");
+      meta.className = "task-meta";
+      var catTag = document.createElement("span");
+      catTag.className = "cat-tag";
+      catTag.style.background = lightenForTag(task.color);
+      catTag.style.color = darkenForText(task.color);
+      catTag.textContent = task.category;
+      var dueLabel = document.createElement("span");
+      dueLabel.className = "due-label";
+      var statusText = task.done ? "完了" : (status==="overdue" ? "期限切れ" : status==="today" ? "本日まで" : "");
+      dueLabel.textContent = formatDisplayDate(task.due) + (statusText ? "（"+statusText+"）" : "");
+      meta.appendChild(catTag);
+      meta.appendChild(dueLabel);
+      main.appendChild(nameEl);
+      main.appendChild(meta);
+
+      /* controls */
+      var controls = document.createElement("div");
+      controls.className = "task-controls";
+      controls.setAttribute("draggable", "false");
+
+      var handle = document.createElement("div");
+      handle.className = "drag-handle";
+      handle.setAttribute("draggable", "false");
+      handle.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="5" cy="4" r="1.3" fill="currentColor"/><circle cx="11" cy="4" r="1.3" fill="currentColor"/><circle cx="5" cy="8" r="1.3" fill="currentColor"/><circle cx="11" cy="8" r="1.3" fill="currentColor"/><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="11" cy="12" r="1.3" fill="currentColor"/></svg>';
+
+      var delBtn = document.createElement("button");
+      delBtn.className = "del-btn";
+      delBtn.type = "button";
+      delBtn.setAttribute("draggable", "false");
+      delBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4h10M6 4V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1m-7 0 .6 9a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L12 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      function doDelete(){
+        tasks = tasks.filter(function(t){ return t.id !== task.id; });
+        saveTasks();
+        renderTaskList();
+        showToast("「"+task.name+"」を削除しました");
+      }
+
+      delBtn.addEventListener("click", function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        showConfirmDialog("「"+task.name+"」を削除しますか？", doDelete);
+      });
+
+      controls.appendChild(handle);
+      controls.appendChild(delBtn);
+
+      item.appendChild(radio);
+      item.appendChild(main);
+      item.appendChild(controls);
+
+      /* drag events (desktop + general) */
+      item.addEventListener("dragstart", function(e){
+        draggingId = task.id;
+        item.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+      });
+      item.addEventListener("dragend", function(){
+        item.classList.remove("dragging");
+        draggingId = null;
+      });
+      item.addEventListener("dragover", function(e){
+        e.preventDefault();
+        item.classList.add("drag-over");
+      });
+      item.addEventListener("dragleave", function(){
+        item.classList.remove("drag-over");
+      });
+      item.addEventListener("drop", function(e){
+        e.preventDefault();
+        item.classList.remove("drag-over");
+        if(draggingId && draggingId !== task.id){
+          reorder(draggingId, task.id);
+        }
+      });
+
+      /* touch support (mobile) via handle */
+      attachTouchDrag(handle, item, task.id);
+
+      taskListEl.appendChild(item);
+    });
+  }
+
+  function reorder(draggedId, targetId){
+    var list = getVisibleTasks();
+    var draggedIdx = list.findIndex(function(t){ return t.id===draggedId; });
+    var targetIdx = list.findIndex(function(t){ return t.id===targetId; });
+    if(draggedIdx === -1 || targetIdx === -1) return;
+    var moved = list.splice(draggedIdx,1)[0];
+    list.splice(targetIdx,0,moved);
+    list.forEach(function(t,i){ t.order = i; });
+    var otherTasks = tasks.filter(function(t){ return list.indexOf(t) === -1; });
+    var maxOrder = list.length;
+    otherTasks.forEach(function(t,i){ t.order = maxOrder + i; });
+    saveTasks();
+    renderTaskList();
+  }
+
+  /* simple touch drag-and-drop for mobile using the handle */
+  function attachTouchDrag(handle, item, taskId){
+    var startY = 0;
+    var moving = false;
+
+    handle.addEventListener("touchstart", function(e){
+      moving = true;
+      startY = e.touches[0].clientY;
+      item.style.zIndex = 50;
+      item.classList.add("dragging");
+    }, {passive:true});
+
+    handle.addEventListener("touchmove", function(e){
+      if(!moving) return;
+      var currentY = e.touches[0].clientY;
+      var dy = currentY - startY;
+      item.style.transform = "translateY(" + dy + "px)";
+
+      var afterEl = getDragAfterElement(taskListEl, currentY);
+      taskListEl.querySelectorAll(".task-item").forEach(function(el){ el.classList.remove("drag-over"); });
+      if(afterEl && afterEl !== item){ afterEl.classList.add("drag-over"); }
+    }, {passive:true});
+
+    handle.addEventListener("touchend", function(e){
+      if(!moving) return;
+      moving = false;
+      item.style.transform = "";
+      item.style.zIndex = "";
+      item.classList.remove("dragging");
+      var endY = e.changedTouches[0].clientY;
+      var afterEl = getDragAfterElement(taskListEl, endY);
+      taskListEl.querySelectorAll(".task-item").forEach(function(el){ el.classList.remove("drag-over"); });
+      if(afterEl && afterEl.dataset.id && afterEl.dataset.id !== taskId){
+        reorder(taskId, afterEl.dataset.id);
+      } else {
+        renderTaskList();
+      }
+    });
+  }
+
+  function getDragAfterElement(container, y){
+    var items = Array.prototype.slice.call(container.querySelectorAll(".task-item:not(.dragging)"));
+    var closest = null;
+    var closestOffset = Number.NEGATIVE_INFINITY;
+    items.forEach(function(child){
+      var box = child.getBoundingClientRect();
+      var offset = y - box.top - box.height/2;
+      if(offset < 0 && offset > closestOffset){
+        closestOffset = offset;
+        closest = child;
+      }
+    });
+    return closest || items[items.length-1];
+  }
+
+  /* ---------- main render ---------- */
+  function renderAll(){
+    renderCatFilter();
+    renderCatSelect();
+    renderTaskList();
+  }
+
+  renderAll();
+
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./service-worker.js')
+      .then(() => {
+        console.log('Service Worker 登録完了');
+      })
+      .catch(err => {
+        console.error('Service Worker 登録失敗', err);
+      });
+  });
+}
+</script>
+</body>
+</html>
