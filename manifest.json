@@ -2,14 +2,15 @@
   "name": "タスク管理",
   "short_name": "タスク管理",
   "description": "カテゴリ別に管理できるタスク管理アプリ",
-  "start_url":{
-       "start_url": "./",
-       "scope": "./"
-}
+
+  "start_url": "./",
+  "scope": "./",
+
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F6F5F2",
   "theme_color": "#2B2D3A",
+
   "icons": [
     {
       "src": "icon-192.png",
